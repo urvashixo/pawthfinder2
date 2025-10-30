@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Display Test - Pawthfinder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        
+        /* Character Display Styles */
+        .character-display {
+            position: absolute;
+            left: -140px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .character-container {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 8px 16px rgba(255, 215, 0, 0.3);
+            border: 3px solid #f39c12;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .character-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 15px;
+            transition: opacity 0.15s ease-in-out;
+        }
+
+        .character-image.transitioning {
+            opacity: 0.3;
+        }
+
+        .game-area {
+            background: #f8f9fa;
+            border: 2px solid #007bff;
+            border-radius: 12px;
+            padding: 2rem;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .character-display {
+                position: static;
+                left: auto;
+                top: auto;
+                transform: none;
+                margin: 1rem auto 0 auto;
+                display: flex;
+                justify-content: center;
+            }
+            
+            .character-container {
+                width: 80px;
+                height: 80px;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐾 Pawthfinder - Character Display Test</h1>
+        
+        <div class="test-section">
+            <h2>Character Display Test</h2>
+            
+            <!-- Character Display -->
+            <div class="character-display">
+                <div class="character-container">
+                    <img id="characterImage" 
+                         src="./src/media/neutralpf.png" 
+                         alt="Pawthfinder Character" 
+                         class="character-image"
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2RkZCIvPjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5JbWFnZTwvdGV4dD48L3N2Zz4='; console.log('Image failed to load, using placeholder');">
+                </div>
+            </div>
+            
+            <!-- Game Area (Yellow Box equivalent) -->
+            <div class="game-area">
+                <h3>Game Area</h3>
+                <p>This represents the main game interface.</p>
+                <p>The character should appear to the left of this area.</p>
+                
+                <div class="controls">
+                    <button onclick="setCharacterState('neutral')">Neutral</button>
+                    <button onclick="setCharacterState('happy')">Correct Word</button>
+                    <button onclick="setCharacterState('happyish')">Synonym</button>
+                    <button onclick="setCharacterState('sad')">Wrong Word</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test Instructions</h2>
+            <ol>
+                <li><strong>Default:</strong> Character shows neutral expression</li>
+                <li><strong>Correct Word:</strong> Character shows happy expression for 3 seconds</li>
+                <li><strong>Synonym:</strong> Character shows happyish expression for 3 seconds</li>
+                <li><strong>Wrong Word:</strong> Character shows sad expression for 3 seconds</li>
+            </ol>
+            <p><strong>Note:</strong> If images don't load, check that the media files exist in <code>src/media/</code></p>
+        </div>
+    </div>
+
+    <script>
+        const imageMap = {
+            neutral: './src/media/neutralpf.png',
+            sad: './src/media/sadpf.png',
+            happyish: './src/media/happyishpf.png',
+            happy: './src/media/happypf.png'
+        };
+
+        let currentState = 'neutral';
+        let revertTimer = null;
+
+        function setCharacterState(state) {
+            const characterImage = document.getElementById('characterImage');
+            
+            // Clear any existing timer
+            if (revertTimer) {
+                clearTimeout(revertTimer);
+                revertTimer = null;
+            }
+            
+            // Add transition effect
+            characterImage.classList.add('transitioning');
+            
+            // Change image after fade
+            setTimeout(() => {
+                characterImage.src = imageMap[state] || imageMap.neutral;
+                characterImage.classList.remove('transitioning');
+                currentState = state;
+                
+                console.log(`Character state changed to: ${state}`);
+                
+                // Auto-revert to neutral after 3 seconds for non-neutral states
+                if (state !== 'neutral') {
+                    revertTimer = setTimeout(() => {
+                        setCharacterState('neutral');
+                        console.log('Auto-reverted to neutral');
+                    }, 3000);
+                }
+            }, 150);
+        }
+
+        // Test image loading
+        function testImageLoading() {
+            console.log('Testing image loading...');
+            const results = {};
+            
+            Object.keys(imageMap).forEach(state => {
+                const img = new Image();
+                img.onload = () => {
+                    console.log(`✅ ${state} image loaded successfully`);
+                    results[state] = 'success';
+                    updateTestResults(results);
+                };
+                img.onerror = () => {
+                    console.error(`❌ ${state} image failed to load: ${imageMap[state]}`);
+                    results[state] = 'failed';
+                    updateTestResults(results);
+                };
+                img.src = imageMap[state];
+            });
+        }
+
+        function updateTestResults(results) {
+            const total = Object.keys(imageMap).length;
+            const loaded = Object.values(results).filter(r => r === 'success').length;
+            const failed = Object.values(results).filter(r => r === 'failed').length;
+            
+            if (loaded + failed === total) {
+                console.log(`Image loading complete: ${loaded}/${total} successful`);
+                if (failed > 0) {
+                    console.warn(`${failed} images failed to load. Check that files exist in src/media/`);
+                }
+            }
+        }
+
+        // Run tests on load
+        window.onload = () => {
+            testImageLoading();
+            console.log('Character Display Test loaded');
+        };
+    </script>
+</body>
+</html>

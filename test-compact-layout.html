@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compact Layout Test - Pawthfinder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        #gameContainer {
+            min-height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐾 Pawthfinder - Compact Layout Test</h1>
+        
+        <div class="test-section">
+            <h2>Layout Test</h2>
+            <p>This page tests the new compact word ladder layout that shows only:</p>
+            <ul>
+                <li>Previous word (or start word)</li>
+                <li>Current word to be guessed</li>
+                <li>Final target word</li>
+            </ul>
+            
+            <div class="status info">
+                <strong>Server Status:</strong> <span id="serverStatus">Checking...</span>
+            </div>
+            
+            <button onclick="testCompactLayout()">Test Compact Layout</button>
+            <button onclick="loadFullGame()">Load Full Game</button>
+        </div>
+
+        <div class="test-section">
+            <h2>Game Preview</h2>
+            <div id="gameContainer">
+                <p>Click "Test Compact Layout" to see the new design...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check server status
+        async function checkServer() {
+            try {
+                const response = await fetch('http://localhost:3001/api');
+                if (response.ok) {
+                    document.getElementById('serverStatus').textContent = 'Running ✅';
+                    document.getElementById('serverStatus').parentElement.className = 'status success';
+                } else {
+                    throw new Error('Server not responding');
+                }
+            } catch (error) {
+                document.getElementById('serverStatus').textContent = 'Not running ❌';
+                document.getElementById('serverStatus').parentElement.className = 'status error';
+            }
+        }
+
+        // Test the compact layout
+        async function testCompactLayout() {
+            const container = document.getElementById('gameContainer');
+            container.innerHTML = '<p>Loading compact layout test...</p>';
+            
+            try {
+                // Create a mock game state to test the layout
+                const mockGameData = {
+                    ladder: {
+                        id: 'test-ladder',
+                        startWord: 'CAT',
+                        endWord: 'DOG',
+                        words: ['BAT', 'BAD', 'BED', 'BID', 'BIG', 'BOG', 'COG', 'COD', 'ROD', 'LOG'],
+                        difficulty: 3
+                    },
+                    session: {
+                        userId: 'test-user',
+                        ladderId: 'test-ladder',
+                        guesses: [
+                            { index: 0, word: 'BAT', correct: true, attempts: 1, hintsUsed: 0 },
+                            { index: 1, word: 'BAD', correct: true, attempts: 2, hintsUsed: 1 }
+                        ],
+                        totalScore: 85,
+                        startedAt: Date.now() - 300000
+                    }
+                };
+
+                // Simulate the compact layout
+                const currentIndex = 2; // Currently on 3rd word (BED)
+                const previousWord = 'BAD'; // Last correct guess
+                const currentWord = 'BED'; // Word to guess
+                const finalWord = 'DOG'; // Target
+
+                container.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 2rem 0; flex-wrap: wrap;">
+                        <!-- Previous Word -->
+                        <div style="display: flex; flex-direction: column; align-items: center; min-width: 120px;">
+                            <div style="font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 0.5rem;">Previous</div>
+                            <div style="font-size: 1.25rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 0.75rem 1rem; border-radius: 8px; min-width: 100px; text-align: center; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;">${previousWord}</div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div style="font-size: 1.5rem; color: #6c757d; font-weight: bold; margin: 0 0.5rem;">→</div>
+
+                        <!-- Current Word to Guess -->
+                        <div style="display: flex; flex-direction: column; align-items: center; min-width: 120px;">
+                            <div style="font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 0.5rem;">Word ${currentIndex + 1}</div>
+                            <div style="min-width: 120px;">
+                                <div style="display: flex; flex-direction: column; background: #f8f9fa; border: 2px solid #007bff; border-radius: 8px; padding: 0.75rem; min-height: 120px; position: relative;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                        <span style="font-size: 0.75rem; font-weight: 600; color: #6c757d; background: #e9ecef; padding: 0.25rem 0.5rem; border-radius: 12px; min-width: 24px; text-align: center;">${currentIndex + 1}</span>
+                                    </div>
+                                    <div style="flex: 1; display: flex; align-items: center; justify-content: center; margin: 0.5rem 0;">
+                                        <input type="text" placeholder="Enter word..." style="font-size: 0.9rem; padding: 0.5rem 0.75rem; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #ddd; border-radius: 4px; width: 80px;">
+                                    </div>
+                                    <div style="margin: 0.5rem 0; display: flex; justify-content: center;">
+                                        <button style="background: #ffc107; color: #212529; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; cursor: pointer;">💡 Hint</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div style="font-size: 1.5rem; color: #6c757d; font-weight: bold; margin: 0 0.5rem;">→</div>
+
+                        <!-- Final Word -->
+                        <div style="display: flex; flex-direction: column; align-items: center; min-width: 120px;">
+                            <div style="font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 0.5rem;">Target</div>
+                            <div style="font-size: 1.25rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 0.75rem 1rem; border-radius: 8px; min-width: 100px; text-align: center; background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%); color: white;">${finalWord}</div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 2rem; padding: 1rem; background: #e9ecef; border-radius: 8px;">
+                        <h3 style="margin: 0 0 1rem 0; color: #495057;">Compact Layout Benefits</h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; text-align: left;">
+                            <div>
+                                <strong>✅ Space Efficient:</strong><br>
+                                Shows only 3 positions instead of full ladder
+                            </div>
+                            <div>
+                                <strong>🎯 Focused:</strong><br>
+                                Player sees exactly what they need
+                            </div>
+                            <div>
+                                <strong>📱 Mobile Friendly:</strong><br>
+                                Works better on small screens
+                            </div>
+                            <div>
+                                <strong>🧠 Less Cognitive Load:</strong><br>
+                                Reduces visual complexity
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                container.innerHTML = `<div class="status error">Error testing layout: ${error.message}</div>`;
+            }
+        }
+
+        // Load the full game
+        function loadFullGame() {
+            window.open('http://localhost:3001/game.html', '_blank');
+        }
+
+        // Check server on load
+        checkServer();
+    </script>
+</body>
+</html>

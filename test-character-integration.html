@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Integration Test - Pawthfinder</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .game-board {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 1rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        /* Character Display Styles */
+        .character-display {
+            position: absolute;
+            left: -140px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .character-container {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 8px 16px rgba(255, 215, 0, 0.3);
+            border: 3px solid #f39c12;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .character-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 15px;
+            transition: opacity 0.15s ease-in-out;
+        }
+
+        .character-image.transitioning {
+            opacity: 0.3;
+        }
+
+        /* Animation for state changes */
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 8px 16px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 8px 24px rgba(255, 215, 0, 0.6); }
+        }
+
+        .character-container.happy {
+            animation: bounce 0.6s ease-in-out, glow 1s ease-in-out;
+        }
+
+        .character-container.sad {
+            filter: grayscale(30%) brightness(0.8);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .character-container.happyish {
+            animation: bounce 0.4s ease-in-out;
+        }
+
+        .character-container.neutral {
+            filter: none;
+        }
+
+        /* Game content styles */
+        .game-content {
+            background: #f8f9fa;
+            border: 2px solid #007bff;
+            border-radius: 12px;
+            padding: 2rem;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover { background: #0056b3; }
+
+        .test-scenario {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+
+        @media (max-width: 768px) {
+            .character-display {
+                position: static;
+                left: auto;
+                top: auto;
+                transform: none;
+                margin: 1rem auto 0 auto;
+                display: flex;
+                justify-content: center;
+            }
+            
+            .character-container {
+                width: 80px;
+                height: 80px;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐾 Pawthfinder - Character Integration Test</h1>
+        
+        <div class="test-scenario">
+            <h2>Character Display Integration</h2>
+            <p>This test simulates the character display as it would appear in the actual game.</p>
+            
+            <div class="game-board">
+                <!-- Character Display -->
+                <div class="character-display">
+                    <div id="characterContainer" class="character-container neutral">
+                        <img id="characterImage" 
+                             src="./src/media/neutralpf.png" 
+                             alt="Pawthfinder Character" 
+                             class="character-image"
+                             onerror="handleImageError(this)">
+                    </div>
+                </div>
+                
+                <!-- Game Content (Yellow Box equivalent) -->
+                <div class="game-content">
+                    <h3>Game Interface</h3>
+                    <p>The character appears to the left of this game area.</p>
+                    <p>Current State: <span id="currentState">neutral</span></p>
+                    
+                    <div class="controls">
+                        <button onclick="simulateGuess('correct')">Simulate Correct Guess</button>
+                        <button onclick="simulateGuess('synonym')">Simulate Synonym Guess</button>
+                        <button onclick="simulateGuess('wrong')">Simulate Wrong Guess</button>
+                        <button onclick="resetCharacter()">Reset to Neutral</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-scenario">
+            <h2>Test Results</h2>
+            <div id="testResults">
+                <div class="status info">Running tests...</div>
+            </div>
+        </div>
+
+        <div class="test-scenario">
+            <h2>Expected Behavior</h2>
+            <ul>
+                <li><strong>Default:</strong> Neutral expression (neutralpf.png)</li>
+                <li><strong>Correct Word:</strong> Happy expression (happypf.png) for 3 seconds</li>
+                <li><strong>Synonym:</strong> Happyish expression (happyishpf.png) for 3 seconds</li>
+                <li><strong>Wrong Word:</strong> Sad expression (sadpf.png) for 3 seconds</li>
+                <li><strong>Auto-revert:</strong> Returns to neutral after 3 seconds</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const imageMap = {
+            neutral: './src/media/neutralpf.png',
+            sad: './src/media/sadpf.png',
+            happyish: './src/media/happyishpf.png',
+            happy: './src/media/happypf.png'
+        };
+
+        let currentState = 'neutral';
+        let revertTimer = null;
+        let testResults = [];
+
+        function handleImageError(img) {
+            console.warn('Failed to load image:', img.src);
+            // Create a placeholder SVG
+            img.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2RkZCIvPjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5JbWFnZTwvdGV4dD48L3N2Zz4=';
+            testResults.push(`❌ Image failed to load: ${img.src.split('/').pop()}`);
+            updateTestResults();
+        }
+
+        function setCharacterState(state) {
+            const characterImage = document.getElementById('characterImage');
+            const characterContainer = document.getElementById('characterContainer');
+            const stateDisplay = document.getElementById('currentState');
+            
+            // Clear any existing timer
+            if (revertTimer) {
+                clearTimeout(revertTimer);
+                revertTimer = null;
+            }
+            
+            // Update state display
+            stateDisplay.textContent = state;
+            
+            // Remove all state classes
+            characterContainer.className = 'character-container';
+            
+            // Add transition effect
+            characterImage.classList.add('transitioning');
+            
+            // Change image and add state class after fade
+            setTimeout(() => {
+                characterImage.src = imageMap[state] || imageMap.neutral;
+                characterContainer.classList.add(state);
+                characterImage.classList.remove('transitioning');
+                currentState = state;
+                
+                console.log(`Character state changed to: ${state}`);
+                testResults.push(`✅ Character state changed to: ${state}`);
+                updateTestResults();
+                
+                // Auto-revert to neutral after 3 seconds for non-neutral states
+                if (state !== 'neutral') {
+                    revertTimer = setTimeout(() => {
+                        setCharacterState('neutral');
+                        console.log('Auto-reverted to neutral');
+                        testResults.push(`🔄 Auto-reverted to neutral after 3 seconds`);
+                        updateTestResults();
+                    }, 3000);
+                }
+            }, 150);
+        }
+
+        function simulateGuess(type) {
+            switch(type) {
+                case 'correct':
+                    setCharacterState('happy');
+                    break;
+                case 'synonym':
+                    setCharacterState('happyish');
+                    break;
+                case 'wrong':
+                    setCharacterState('sad');
+                    break;
+            }
+        }
+
+        function resetCharacter() {
+            if (revertTimer) {
+                clearTimeout(revertTimer);
+                revertTimer = null;
+            }
+            setCharacterState('neutral');
+        }
+
+        function updateTestResults() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = testResults.map(result => 
+                `<div class="status ${result.includes('❌') ? 'error' : result.includes('🔄') ? 'info' : 'success'}">${result}</div>`
+            ).join('');
+        }
+
+        // Test image loading on startup
+        function testImageLoading() {
+            console.log('Testing image loading...');
+            testResults.push('🧪 Starting image loading tests...');
+            
+            Object.keys(imageMap).forEach(state => {
+                const img = new Image();
+                img.onload = () => {
+                    console.log(`✅ ${state} image loaded successfully`);
+                    testResults.push(`✅ ${state} image loaded successfully`);
+                    updateTestResults();
+                };
+                img.onerror = () => {
+                    console.error(`❌ ${state} image failed to load: ${imageMap[state]}`);
+                    testResults.push(`❌ ${state} image failed to load`);
+                    updateTestResults();
+                };
+                img.src = imageMap[state];
+            });
+        }
+
+        // Run tests on load
+        window.onload = () => {
+            testImageLoading();
+            console.log('Character Integration Test loaded');
+            testResults.push('🚀 Character Integration Test initialized');
+            updateTestResults();
+        };
+    </script>
+</body>
+</html>

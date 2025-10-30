@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API Ladder Selection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+        }
+        button:hover { background-color: #0056b3; }
+        .ladder-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <h1>API Ladder Selection Test</h1>
+    <p>This page tests the random ladder selection functionality via the server API.</p>
+    
+    <button onclick="testApiLadder()">Load Random Ladder via API</button>
+    <button onclick="testMultipleApiLadders()">Load 5 Random Ladders via API</button>
+    <button onclick="testDirectSupabase()">Test Direct Supabase (Fallback)</button>
+    <button onclick="clearResults()">Clear Results</button>
+    
+    <div id="results"></div>
+
+    <script>
+        function addResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+
+        function addLadderInfo(ladder) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = 'ladder-info';
+            div.innerHTML = `
+                <strong>Ladder ID:</strong> ${ladder.id}<br>
+                <strong>Path:</strong> ${ladder.startWord} → ... → ${ladder.endWord}<br>
+                <strong>Missing Words:</strong> ${(ladder.missingWords || ladder.words || []).length} words<br>
+                <strong>Difficulty:</strong> ${ladder.difficulty}<br>
+                <strong>Words:</strong> ${(ladder.missingWords || ladder.words || []).join(', ')}
+            `;
+            results.appendChild(div);
+        }
+
+        async function testApiLadder() {
+            try {
+                addResult('Loading random ladder via API...', 'info');
+                
+                const response = await fetch('/api/ladder', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.ladder) {
+                    addResult('✅ Successfully loaded random ladder via API!', 'success');
+                    addLadderInfo(data.ladder);
+                } else if (data.error) {
+                    addResult(`❌ API Error: ${data.error.message}`, 'error');
+                } else {
+                    addResult('❌ Unexpected API response format', 'error');
+                }
+            } catch (error) {
+                addResult(`❌ Error loading ladder via API: ${error.message}`, 'error');
+                console.error('Error:', error);
+            }
+        }
+
+        async function testMultipleApiLadders() {
+            addResult('Loading 5 random ladders via API to test variety...', 'info');
+            const ladderIds = new Set();
+            
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch('/api/ladder', {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.ladder) {
+                            const ladder = data.ladder;
+                            ladderIds.add(ladder.id);
+                            addResult(`Ladder ${i + 1}: ${ladder.id} (${ladder.startWord} → ${ladder.endWord})`, 'info');
+                        } else {
+                            addResult(`❌ API Error ${i + 1}: ${data.error?.message || 'Unknown error'}`, 'error');
+                        }
+                    } else {
+                        addResult(`❌ HTTP Error ${i + 1}: ${response.status}`, 'error');
+                    }
+                } catch (error) {
+                    addResult(`❌ Error loading ladder ${i + 1}: ${error.message}`, 'error');
+                }
+            }
+            
+            addResult(`✅ Loaded ${ladderIds.size} unique ladders out of 5 attempts via API`, 'success');
+        }
+
+        async function testDirectSupabase() {
+            try {
+                addResult('Testing direct Supabase access (fallback)...', 'info');
+                
+                const supabaseUrl = 'https://hbnwekgrxeflutsahsug.supabase.co';
+                const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhibndla2dyeGVmbHV0c2Foc3VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NjAyMTMsImV4cCI6MjA3NzIzNjIxM30.R9Gq8Gm4D0RC3lzXQ8hgbqCK8soie2Oqqf3MvV93fvo';
+
+                const response = await fetch(`${supabaseUrl}/rest/v1/word_ladders?select=*&limit=1`, {
+                    headers: {
+                        'apikey': supabaseKey,
+                        'Authorization': `Bearer ${supabaseKey}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const ladders = await response.json();
+                
+                if (ladders && ladders.length > 0) {
+                    const ladder = ladders[0];
+                    addResult('✅ Successfully loaded ladder via direct Supabase!', 'success');
+                    addLadderInfo({
+                        id: ladder.id,
+                        startWord: ladder.start_word,
+                        endWord: ladder.end_word,
+                        missingWords: ladder.missing_words,
+                        difficulty: ladder.difficulty
+                    });
+                } else {
+                    addResult('❌ No ladders found in Supabase', 'error');
+                }
+            } catch (error) {
+                addResult(`❌ Error with direct Supabase: ${error.message}`, 'error');
+                console.error('Error:', error);
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            addResult('Results cleared', 'info');
+        }
+    </script>
+</body>
+</html>
+</content>

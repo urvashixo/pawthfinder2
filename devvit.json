@@ -1,0 +1,12 @@
+{
+  "name": "pawthfinder",
+  "version": "1.0.0",
+  "description": "A word ladder game for Reddit using Devvit",
+  "main": "src/main.tsx",
+  "permissions": {
+    "redis": true,
+    "http": true
+  },
+  "post": {},
+  "webroot": "webroot"
+}

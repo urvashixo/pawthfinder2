@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Pawthfinder Game</title>
+</head>
+<body>
+    <h1>Testing Pawthfinder Game Logic</h1>
+    <div id="test-results"></div>
+    
+    <script>
+        // Test the game logic
+        function runTests() {
+            const results = [];
+            
+            // Test data
+            const gameData = {
+                id: 'daily-001',
+                startWord: 'CAT',
+                endWord: 'DOG',
+                missingWords: [
+                    'BAT', 'BAD', 'BED', 'BID', 'BIG', 
+                    'BOG', 'COG', 'COD', 'ROD', 'LOG'
+                ],
+                difficulty: 2
+            };
+            
+            // Test 1: Correct guess
+            const correctWord = gameData.missingWords[0]; // 'BAT'
+            const guess1 = 'BAT';
+            const isCorrect1 = guess1 === correctWord.toUpperCase();
+            results.push(`Test 1 - Correct guess '${guess1}': ${isCorrect1 ? 'PASS' : 'FAIL'}`);
+            
+            // Test 2: Incorrect guess
+            const guess2 = 'CAR';
+            const isCorrect2 = guess2 === correctWord.toUpperCase();
+            results.push(`Test 2 - Incorrect guess '${guess2}': ${!isCorrect2 ? 'PASS' : 'FAIL'}`);
+            
+            // Test 3: Game data structure
+            const hasAllFields = gameData.id && gameData.startWord && gameData.endWord && 
+                                gameData.missingWords && gameData.missingWords.length === 10;
+            results.push(`Test 3 - Game data structure: ${hasAllFields ? 'PASS' : 'FAIL'}`);
+            
+            // Test 4: Session creation
+            const userId = `test_user_${Date.now()}`;
+            const session = {
+                userId: userId,
+                ladderId: gameData.id,
+                guesses: [],
+                totalScore: 0,
+                startedAt: Date.now()
+            };
+            const sessionValid = session.userId && session.ladderId && 
+                                Array.isArray(session.guesses) && session.totalScore === 0;
+            results.push(`Test 4 - Session creation: ${sessionValid ? 'PASS' : 'FAIL'}`);
+            
+            // Test 5: Guess tracking
+            session.guesses.push({
+                index: 0,
+                word: 'BAT',
+                correct: true,
+                attempts: 1,
+                hintsUsed: 0
+            });
+            const guessTracked = session.guesses.length === 1 && session.guesses[0].correct;
+            results.push(`Test 5 - Guess tracking: ${guessTracked ? 'PASS' : 'FAIL'}`);
+            
+            // Display results
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = '<h2>Test Results:</h2><ul>' + 
+                results.map(result => `<li>${result}</li>`).join('') + '</ul>';
+            
+            // Check if all tests passed
+            const allPassed = results.every(result => result.includes('PASS'));
+            resultsDiv.innerHTML += `<h3 style="color: ${allPassed ? 'green' : 'red'}">
+                Overall: ${allPassed ? 'ALL TESTS PASSED' : 'SOME TESTS FAILED'}
+            </h3>`;
+            
+            console.log('Game logic tests completed:', results);
+        }
+        
+        // Run tests when page loads
+        window.onload = runTests;
+    </script>
+</body>
+</html>

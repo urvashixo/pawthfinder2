@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test 15 Existing Ladders</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+        }
+        button:hover { background-color: #0056b3; }
+        .ladder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .ladder-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .ladder-id { font-weight: bold; color: #007bff; }
+        .ladder-path { font-size: 1.1em; margin: 5px 0; }
+        .ladder-details { font-size: 0.9em; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Test 15 Existing Ladders from Supabase</h1>
+    <p>This page tests random selection from the existing 15 ladders in Supabase.</p>
+    
+    <button onclick="loadAllLadders()">Load All 15 Ladders</button>
+    <button onclick="testRandomSelection()">Test 10 Random Selections</button>
+    <button onclick="clearResults()">Clear Results</button>
+    
+    <div id="results"></div>
+    <div id="ladders" class="ladder-grid"></div>
+
+    <script>
+        let allLadders = [];
+
+        function addResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+
+        function displayLadders(ladders) {
+            const container = document.getElementById('ladders');
+            container.innerHTML = '';
+            
+            ladders.forEach(ladder => {
+                const card = document.createElement('div');
+                card.className = 'ladder-card';
+                card.innerHTML = `
+                    <div class="ladder-id">ID: ${ladder.id}</div>
+                    <div class="ladder-path">${ladder.start_word.toUpperCase()} → ${ladder.end_word.toUpperCase()}</div>
+                    <div class="ladder-details">
+                        Difficulty: ${ladder.difficulty} | 
+                        Words: ${ladder.missing_words.length} | 
+                        Steps: ${ladder.missing_words.join(' → ')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function loadAllLadders() {
+            try {
+                addResult('Loading all ladders from Supabase...', 'info');
+                
+                const supabaseUrl = 'https://hbnwekgrxeflutsahsug.supabase.co';
+                const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhibndla2dyeGVmbHV0c2Foc3VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NjAyMTMsImV4cCI6MjA3NzIzNjIxM30.R9Gq8Gm4D0RC3lzXQ8hgbqCK8soie2Oqqf3MvV93fvo';
+
+                const response = await fetch(`${supabaseUrl}/rest/v1/word_ladders?select=*`, {
+                    headers: {
+                        'apikey': supabaseKey,
+                        'Authorization': `Bearer ${supabaseKey}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                allLadders = await response.json();
+                
+                if (allLadders && allLadders.length > 0) {
+                    addResult(`✅ Successfully loaded ${allLadders.length} ladders from Supabase!`, 'success');
+                    displayLadders(allLadders);
+                    
+                    // Show difficulty breakdown
+                    const difficultyCount = {};
+                    allLadders.forEach(ladder => {
+                        difficultyCount[ladder.difficulty] = (difficultyCount[ladder.difficulty] || 0) + 1;
+                    });
+                    
+                    const breakdown = Object.entries(difficultyCount)
+                        .map(([diff, count]) => `Difficulty ${diff}: ${count} ladders`)
+                        .join(', ');
+                    
+                    addResult(`📊 Breakdown: ${breakdown}`, 'info');
+                } else {
+                    addResult('❌ No ladders found in Supabase', 'error');
+                }
+            } catch (error) {
+                addResult(`❌ Error loading ladders: ${error.message}`, 'error');
+                console.error('Error:', error);
+            }
+        }
+
+        async function testRandomSelection() {
+            if (allLadders.length === 0) {
+                addResult('⚠️ Load all ladders first!', 'error');
+                return;
+            }
+
+            addResult('Testing 10 random selections from existing ladders...', 'info');
+            
+            const selectedIds = [];
+            const selectionCounts = {};
+            
+            for (let i = 0; i < 10; i++) {
+                // Simulate the same random selection logic as the game
+                const randomIndex = Math.floor(Math.random() * allLadders.length);
+                const selectedLadder = allLadders[randomIndex];
+                
+                selectedIds.push(selectedLadder.id);
+                selectionCounts[selectedLadder.id] = (selectionCounts[selectedLadder.id] || 0) + 1;
+                
+                addResult(`Selection ${i + 1}: ${selectedLadder.id} (${selectedLadder.start_word} → ${selectedLadder.end_word})`, 'info');
+            }
+            
+            const uniqueSelections = new Set(selectedIds).size;
+            addResult(`✅ Selected ${uniqueSelections} unique ladders out of 10 attempts`, 'success');
+            
+            // Show which ladders were selected multiple times
+            const repeats = Object.entries(selectionCounts)
+                .filter(([id, count]) => count > 1)
+                .map(([id, count]) => `${id} (${count}x)`)
+                .join(', ');
+            
+            if (repeats) {
+                addResult(`🔄 Repeated selections: ${repeats}`, 'info');
+            } else {
+                addResult(`🎯 All selections were unique!`, 'success');
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('ladders').innerHTML = '';
+            allLadders = [];
+            addResult('Results cleared', 'info');
+        }
+
+        // Auto-load ladders on page load
+        window.addEventListener('load', loadAllLadders);
+    </script>
+</body>
+</html>
+</content>

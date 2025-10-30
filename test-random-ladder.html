@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Random Ladder Selection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+        }
+        button:hover { background-color: #0056b3; }
+        .ladder-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Random Ladder Selection Test</h1>
+    <p>This page tests the random ladder selection functionality from Supabase.</p>
+    
+    <button onclick="testRandomLadder()">Load Random Ladder</button>
+    <button onclick="testMultipleLadders()">Load 5 Random Ladders</button>
+    <button onclick="clearResults()">Clear Results</button>
+    
+    <div id="results"></div>
+
+    <script>
+        // Load game data from Supabase (same function as in game)
+        async function loadGameDataFromSupabase() {
+            const supabaseUrl = 'https://hbnwekgrxeflutsahsug.supabase.co';
+            const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhibndla2dyeGVmbHV0c2Foc3VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NjAyMTMsImV4cCI6MjA3NzIzNjIxM30.R9Gq8Gm4D0RC3lzXQ8hgbqCK8soie2Oqqf3MvV93fvo';
+
+            // Fetch all available ladders to pick a random one
+            const response = await fetch(`${supabaseUrl}/rest/v1/word_ladders?select=*`, {
+                headers: {
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${supabaseKey}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const ladders = await response.json();
+
+            if (!ladders || ladders.length === 0) {
+                throw new Error('No ladders found in database');
+            }
+
+            // Try to avoid repeating the same ladder if there are multiple options
+            const lastLadderId = localStorage.getItem('pawthfinder_last_ladder_id');
+            let availableLadders = ladders;
+            
+            if (lastLadderId && ladders.length > 1) {
+                availableLadders = ladders.filter(ladder => ladder.id !== lastLadderId);
+                if (availableLadders.length === 0) {
+                    availableLadders = ladders; // Fallback if filtering removes all ladders
+                }
+            }
+
+            // Get a random ladder from available options
+            const randomIndex = Math.floor(Math.random() * availableLadders.length);
+            const ladder = availableLadders[randomIndex];
+
+            // Store this ladder ID to avoid immediate repetition
+            localStorage.setItem('pawthfinder_last_ladder_id', ladder.id);
+
+            console.log(`Selected random ladder ${ladder.id} from ${availableLadders.length} available ladders (${ladders.length} total)`);
+
+            // Convert to our expected format
+            return {
+                id: ladder.id,
+                startWord: ladder.start_word,
+                endWord: ladder.end_word,
+                missingWords: ladder.missing_words,
+                difficulty: ladder.difficulty,
+                createdAt: ladder.created_at
+            };
+        }
+
+        function addResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+
+        function addLadderInfo(ladder) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = 'ladder-info';
+            div.innerHTML = `
+                <strong>Ladder ID:</strong> ${ladder.id}<br>
+                <strong>Path:</strong> ${ladder.startWord} → ... → ${ladder.endWord}<br>
+                <strong>Missing Words:</strong> ${ladder.missingWords.length} words<br>
+                <strong>Difficulty:</strong> ${ladder.difficulty}<br>
+                <strong>Words:</strong> ${ladder.missingWords.join(', ')}
+            `;
+            results.appendChild(div);
+        }
+
+        async function testRandomLadder() {
+            try {
+                addResult('Loading random ladder...', 'info');
+                const ladder = await loadGameDataFromSupabase();
+                addResult('✅ Successfully loaded random ladder!', 'success');
+                addLadderInfo(ladder);
+            } catch (error) {
+                addResult(`❌ Error loading ladder: ${error.message}`, 'error');
+                console.error('Error:', error);
+            }
+        }
+
+        async function testMultipleLadders() {
+            addResult('Loading 5 random ladders to test variety...', 'info');
+            const ladderIds = new Set();
+            
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const ladder = await loadGameDataFromSupabase();
+                    ladderIds.add(ladder.id);
+                    addResult(`Ladder ${i + 1}: ${ladder.id} (${ladder.startWord} → ${ladder.endWord})`, 'info');
+                } catch (error) {
+                    addResult(`❌ Error loading ladder ${i + 1}: ${error.message}`, 'error');
+                }
+            }
+            
+            addResult(`✅ Loaded ${ladderIds.size} unique ladders out of 5 attempts`, 'success');
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            localStorage.removeItem('pawthfinder_last_ladder_id');
+            addResult('Results cleared and last ladder ID reset', 'info');
+        }
+    </script>
+</body>
+</html>
+</content>

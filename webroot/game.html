@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pawthfinder - Word Ladder Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Segoe UI', Roboto, sans-serif;
+            background-image: url('backgroundpf.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Cute floating elements overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.2) 2px, transparent 2px),
+                radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+                radial-gradient(circle at 40% 60%, rgba(255, 255, 255, 0.15) 3px, transparent 3px);
+            background-size: 100px 100px, 150px 150px, 200px 200px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .game-container {
+            background: transparent;
+            padding: 40px;
+            width: 100%;
+            height: 100vh;
+            text-align: center;
+            position: relative;
+            margin: 0;
+            margin-top: 250px;
+            margin-left: 30vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            transform: scale(0.7);
+            transform-origin: top center;
+        }
+
+        .game-header {
+            margin-bottom: 25px;
+        }
+
+        .game-title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #6c5ce7, #a29bfe, #fd79a8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-subtitle {
+            font-size: 1.1rem;
+            color: #636e72;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .ladder-display {
+            background: linear-gradient(135deg, #e17055 0%, #fdcb6e 100%);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(225, 112, 85, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .ladder-words {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ladder-compact {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .word-position {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 140px;
+        }
+
+        .position-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0.75rem;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .word-slot {
+            background: rgba(255, 255, 255, 0.95);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            padding: 15px 20px;
+            font-size: 1.3rem;
+            font-weight: 900;
+            min-width: 130px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .word-slot::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            transition: left 0.5s;
+        }
+
+        .word-slot:hover::before {
+            left: 100%;
+        }
+
+        .word-slot.filled {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.9);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .word-slot.current {
+            border-color: #fdcb6e;
+            background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+            color: white;
+            border-width: 4px;
+            box-shadow: 0 12px 30px rgba(253, 203, 110, 0.4);
+            animation: gentle-bounce 2s ease-in-out infinite;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .word-slot.completed {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            animation: celebration 1.5s ease-in-out;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .word-slot.target {
+            background: linear-gradient(135deg, #e84393 0%, #fd79a8 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .word-position.previous .word-slot {
+            opacity: 0.8;
+        }
+
+        @keyframes gentle-bounce {
+
+            0%,
+            100% {
+                transform: translateY(0px) scale(1);
+            }
+
+            50% {
+                transform: translateY(-5px) scale(1.02);
+            }
+        }
+
+        @keyframes celebration {
+            0% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            25% {
+                transform: scale(1.1) rotate(-5deg);
+            }
+
+            50% {
+                transform: scale(1.15) rotate(5deg);
+            }
+
+            75% {
+                transform: scale(1.05) rotate(-2deg);
+            }
+
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .arrow {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 5px 0;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .arrow.horizontal {
+            font-size: 2.2rem;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 900;
+            margin: 0 0.8rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            animation: arrow-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes arrow-pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+        }
+
+        .game-controls {
+            margin-bottom: 25px;
+        }
+
+        .guess-input {
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: 3px solid #ddd6fe;
+            border-radius: 20px;
+            margin-right: 12px;
+            margin-bottom: 10px;
+            min-width: 180px;
+            text-transform: uppercase;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .guess-input:focus {
+            outline: none;
+            border-color: #a29bfe;
+            box-shadow: 0 8px 25px rgba(162, 155, 254, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .guess-input::placeholder {
+            color: #b2bec3;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            color: white;
+            box-shadow: 0 8px 20px rgba(108, 92, 231, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #636e72 0%, #b2bec3 100%);
+            color: white;
+            box-shadow: 0 8px 20px rgba(99, 110, 114, 0.3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(99, 110, 114, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            box-shadow: 0 8px 20px rgba(0, 184, 148, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0, 184, 148, 0.4);
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            background: linear-gradient(135deg, #ddd6fe 0%, #e17055 100%);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 10px;
+            box-shadow: 0 8px 25px rgba(221, 214, 254, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .stat {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 12px 16px;
+            min-width: 80px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #6c5ce7, #a29bfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #636e72;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        .message {
+            padding: 18px 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, #e84393 0%, #fd79a8 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .message.info {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Character Display Styles */
+        .character-display {
+            position: absolute;
+            left: -350px;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-top: 100px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .character-container {
+            width: 360px;
+            height: 360px;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border-radius: 60px;
+            padding: 30px;
+            box-shadow: 0 24px 48px rgba(255, 215, 0, 0.3);
+            border: 9px solid #f39c12;
+            display: flex;
+            align-items: center;
+            transform: translate(120px, -220px);
+            transition: all 0.3s ease;
+        }
+
+        .character-container:hover {
+            transform: translate(120px, -220px) scale(1.05);
+            box-shadow: 0 36px 72px rgba(255, 215, 0, 0.4);
+        }
+
+        .character-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 45px;
+            transition: opacity 0.15s ease-in-out;
+        }
+
+        .character-image.transitioning {
+            opacity: 0.3;
+        }
+
+        /* Animation for state changes */
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translate(120px, -220px);
+            }
+
+            40% {
+                transform: translate(120px, -240px);
+            }
+
+            60% {
+                transform: translate(120px, -230px);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translate(120px, -220px);
+            }
+
+            10%,
+            30%,
+            50%,
+            70%,
+            90% {
+                transform: translate(130px, -220px);
+            }
+
+            20%,
+            40%,
+            60%,
+            80% {
+                transform: translate(140px, -220px);
+            }
+        }
+
+        @keyframes glow {
+
+            0%,
+            100% {
+                box-shadow: 0 24px 48px rgba(255, 215, 0, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 24px 72px rgba(255, 215, 0, 0.6);
+            }
+        }
+
+        .character-container.happy {
+            animation: bounce 0.6s ease-in-out, glow 1s ease-in-out;
+        }
+
+        .character-container.sad {
+            filter: grayscale(30%) brightness(0.8);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .character-container.happyish {
+            animation: bounce 0.4s ease-in-out;
+        }
+
+        .character-container.neutral {
+            filter: none;
+        }
+
+
+
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 30px;
+                height: 100vh;
+                width: 100vw;
+                transform: scale(1);
+                margin-top: 28vh;
+            }
+
+            .ladder-compact {
+                flex-direction: column;
+                gap: 1.2rem;
+            }
+
+            .arrow.horizontal {
+                transform: rotate(90deg);
+                margin: 0;
+                font-size: 1.8rem;
+            }
+
+            .word-position {
+                min-width: 140px;
+            }
+
+            .word-slot {
+                font-size: 1.1rem;
+                padding: 12px 18px;
+                min-width: 120px;
+            }
+
+            .game-stats {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .stat {
+                flex: 1;
+                min-width: 90px;
+            }
+
+            /* Character display responsive */
+            .character-display {
+                position: static;
+                left: auto;
+                top: auto;
+                transform: none;
+                margin: 1rem auto 0 auto;
+                display: flex;
+                justify-content: center;
+            }
+
+            .character-container {
+                width: 80px;
+                height: 80px;
+                padding: 6px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 0;
+                height: 100vh;
+            }
+
+            .game-container {
+                padding: 20px;
+                height: 100vh;
+                width: 100vw;
+                transform: scale(1);
+                margin-top: 18vh;
+            }
+
+            .game-title {
+                font-size: 2.2rem;
+            }
+
+            .guess-input {
+                margin-bottom: 15px;
+                margin-right: 0;
+                width: 100%;
+                max-width: 280px;
+            }
+
+            .btn {
+                padding: 12px 25px;
+                font-size: 1rem;
+                margin: 6px;
+            }
+
+            .game-stats {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .stat {
+                padding: 10px 14px;
+            }
+
+            .ladder-compact {
+                gap: 1rem;
+                padding: 15px;
+            }
+
+            .word-slot {
+                font-size: 1rem;
+                padding: 12px 16px;
+                min-width: 110px;
+            }
+
+            .position-label {
+                font-size: 0.65rem;
+                margin-bottom: 0.6rem;
+            }
+
+            .arrow.horizontal {
+                font-size: 1.5rem;
+            }
+
+            .ladder-display {
+                padding: 20px 15px;
+            }
+
+            /* Character display mobile */
+            .character-container {
+                width: 70px;
+                height: 70px;
+                padding: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <!-- Character Display -->
+        <div class="character-display">
+            <div id="characterContainer" class="character-container neutral">
+                <img id="characterImage" src="./neutralpf.png" alt="Pawthfinder Character" class="character-image"
+                    onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2RkZCIvPjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5JbWFnZTwvdGV4dD48L3N2Zz4='; console.log('Character image failed to load, using placeholder');">
+            </div>
+        </div>
+
+        <div id="loading" class="message info">
+            <div class="loading"></div> Loading game...
+        </div>
+
+        <div id="game-content" class="hidden">
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">Score</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="progress">0/10</div>
+                    <div class="stat-label">Progress</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="hints">0</div>
+                    <div class="stat-label">Hints Used</div>
+                </div>
+            </div>
+
+            <div class="ladder-display">
+                <div class="ladder-words" id="ladder-words">
+                    <!-- Ladder words will be populated here -->
+                </div>
+            </div>
+
+            <div id="message-area"></div>
+
+            <div class="game-controls" id="game-controls">
+                <input type="text" id="guess-input" class="guess-input" placeholder="Enter word..." maxlength="18">
+                <button class="btn btn-primary" onclick="submitGuess()">Submit</button>
+                <button class="btn btn-secondary" onclick="getHint()">Hint</button>
+            </div>
+
+            <div id="completed-controls" class="hidden">
+                <button class="btn btn-success" onclick="newGame()">Next Random Ladder</button>
+                <button class="btn btn-secondary" onclick="showLeaderboard()">Leaderboard</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameData = null;
+        let session = null;
+        let currentWordIndex = 0;
+        let isLoading = false;
+
+        // Character display state
+        let characterState = 'neutral';
+        let characterRevertTimer = null;
+
+        // Image mappings for different game states
+        const characterImages = {
+            neutral: './neutralpf.png',
+            sad: './sadpf.png',
+            happyish: './happyishpf.png',
+            happy: './happypf.png'
+        };
+
+        // Initialize game
+        async function initGame() {
+            try {
+                showLoading(true);
+
+                // Try to load game data from Supabase
+                try {
+                    gameData = await loadGameDataFromSupabase();
+                    console.log('Loaded game data from Supabase:', gameData);
+                } catch (supabaseError) {
+                    console.warn('Failed to load from Supabase, using fallback:', supabaseError);
+                    // Fallback to hardcoded data
+                    gameData = {
+                        id: 'daily-001',
+                        startWord: 'CAT',
+                        endWord: 'DOG',
+                        missingWords: [
+                            'BAT', 'BAD', 'BED', 'BID', 'BIG',
+                            'BOG', 'COG', 'COD', 'ROD', 'LOG'
+                        ],
+                        difficulty: 2
+                    };
+                    console.log('Using fallback game data');
+                }
+
+                // Create or load session from localStorage
+                const userId = getUserId();
+                const sessionKey = `pawthfinder_session_${userId}_${gameData.id}`;
+                const savedSession = localStorage.getItem(sessionKey);
+
+                if (savedSession) {
+                    session = JSON.parse(savedSession);
+                } else {
+                    session = {
+                        userId: userId,
+                        ladderId: gameData.id,
+                        guesses: [],
+                        totalScore: 0,
+                        startedAt: Date.now()
+                    };
+                    localStorage.setItem(sessionKey, JSON.stringify(session));
+                }
+
+                renderGame();
+                showLoading(false);
+
+                // Initialize character to neutral state
+                setCharacterState('neutral');
+
+            } catch (error) {
+                console.error('Failed to initialize game:', error);
+                showMessage('Failed to load game. Please try again.', 'error');
+                showLoading(false);
+            }
+        }
+
+        // Load game data from server API (which handles Supabase)
+        async function loadGameDataFromSupabase() {
+            try {
+                // First try to get a random ladder from our server API
+                const response = await fetch('/api/ladder', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.ladder) {
+                        const ladder = data.ladder;
+
+                        // Store this ladder ID to track what we've played
+                        localStorage.setItem('pawthfinder_last_ladder_id', ladder.id);
+
+                        console.log(`Loaded random ladder ${ladder.id} from server API`);
+
+                        // Convert to our expected format (server uses 'words' instead of 'missingWords')
+                        return {
+                            id: ladder.id,
+                            startWord: ladder.startWord,
+                            endWord: ladder.endWord,
+                            missingWords: ladder.words || ladder.missingWords,
+                            difficulty: ladder.difficulty,
+                            createdAt: ladder.createdAt
+                        };
+                    }
+                }
+            } catch (error) {
+                console.warn('Failed to load from server API, trying direct Supabase:', error);
+            }
+
+            // Fallback to direct Supabase access if server API fails
+            const supabaseUrl = 'https://hbnwekgrxeflutsahsug.supabase.co';
+            const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhibndla2dyeGVmbHV0c2Foc3VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NjAyMTMsImV4cCI6MjA3NzIzNjIxM30.R9Gq8Gm4D0RC3lzXQ8hgbqCK8soie2Oqqf3MvV93fvo';
+
+            // Fetch all available ladders to pick a random one
+            const response = await fetch(`${supabaseUrl}/rest/v1/word_ladders?select=*`, {
+                headers: {
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${supabaseKey}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const ladders = await response.json();
+
+            if (!ladders || ladders.length === 0) {
+                throw new Error('No ladders found in database');
+            }
+
+            // Try to avoid repeating the same ladder if there are multiple options
+            const lastLadderId = localStorage.getItem('pawthfinder_last_ladder_id');
+            let availableLadders = ladders;
+
+            if (lastLadderId && ladders.length > 1) {
+                availableLadders = ladders.filter(ladder => ladder.id !== lastLadderId);
+                if (availableLadders.length === 0) {
+                    availableLadders = ladders; // Fallback if filtering removes all ladders
+                }
+            }
+
+            // Get a random ladder from available options
+            const randomIndex = Math.floor(Math.random() * availableLadders.length);
+            const ladder = availableLadders[randomIndex];
+
+            // Store this ladder ID to avoid immediate repetition
+            localStorage.setItem('pawthfinder_last_ladder_id', ladder.id);
+
+            console.log(`Selected random ladder ${ladder.id} from ${availableLadders.length} available ladders (${ladders.length} total) via direct Supabase`);
+
+            // Convert to our expected format
+            return {
+                id: ladder.id,
+                startWord: ladder.start_word,
+                endWord: ladder.end_word,
+                missingWords: ladder.missing_words,
+                difficulty: ladder.difficulty,
+                createdAt: ladder.created_at
+            };
+        }
+
+        function getUserId() {
+            let userId = localStorage.getItem('pawthfinder_user_id');
+            if (!userId) {
+                userId = `reddit_user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+                localStorage.setItem('pawthfinder_user_id', userId);
+            }
+            return userId;
+        }
+
+        // Character display functions
+        function setCharacterState(state) {
+            const characterImage = document.getElementById('characterImage');
+            const characterContainer = document.getElementById('characterContainer');
+
+            if (!characterImage || !characterContainer) return;
+
+            // Clear any existing timer
+            if (characterRevertTimer) {
+                clearTimeout(characterRevertTimer);
+                characterRevertTimer = null;
+            }
+
+            // Add transition effect
+            characterImage.classList.add('transitioning');
+
+            // Remove old state classes
+            characterContainer.classList.remove('neutral', 'happy', 'happyish', 'sad');
+
+            // Change image and add new state class after fade
+            setTimeout(() => {
+                characterImage.src = characterImages[state] || characterImages.neutral;
+                characterContainer.classList.add(state);
+                characterImage.classList.remove('transitioning');
+                characterState = state;
+
+                console.log(`Character state changed to: ${state}`);
+
+                // Auto-revert to neutral after 3 seconds for non-neutral states
+                if (state !== 'neutral') {
+                    characterRevertTimer = setTimeout(() => {
+                        setCharacterState('neutral');
+                        console.log('Auto-reverted to neutral');
+                    }, 3000);
+                }
+            }, 150);
+        }
+
+        // Word similarity functions for synonym detection
+        function levenshteinDistance(word1, word2) {
+            const a = word1.toLowerCase();
+            const b = word2.toLowerCase();
+
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+
+            const matrix = [];
+
+            // Initialize first row and column
+            for (let i = 0; i <= b.length; i++) {
+                matrix[i] = [i];
+            }
+            for (let j = 0; j <= a.length; j++) {
+                matrix[0][j] = j;
+            }
+
+            // Fill the matrix
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1, // substitution
+                            matrix[i][j - 1] + 1,     // insertion
+                            matrix[i - 1][j] + 1      // deletion
+                        );
+                    }
+                }
+            }
+
+            return matrix[b.length][a.length];
+        }
+
+        function isPotentialSynonym(guessedWord, targetWord) {
+            if (!guessedWord || !targetWord) return false;
+
+            const guess = guessedWord.toLowerCase().trim();
+            const target = targetWord.toLowerCase().trim();
+
+            // Don't consider exact matches as synonyms
+            if (guess === target) return false;
+
+            // Same length words with small differences
+            if (guess.length === target.length) {
+                const distance = levenshteinDistance(guess, target);
+                // Allow 1-2 character differences for same length words
+                return distance <= Math.min(2, Math.floor(guess.length * 0.3));
+            }
+
+            // Different length words - check for common patterns
+            if (Math.abs(guess.length - target.length) <= 2) {
+                const distance = levenshteinDistance(guess, target);
+                const maxLength = Math.max(guess.length, target.length);
+                // Allow up to 40% difference for different length words
+                return distance <= Math.floor(maxLength * 0.4);
+            }
+
+            return false;
+        }
+
+        function createNewSession(userId) {
+            session = {
+                userId: userId,
+                ladderId: gameData.id,
+                guesses: [],
+                totalScore: 0,
+                startedAt: Date.now()
+            };
+
+            const sessionKey = `pawthfinder_session_${userId}_${gameData.id}`;
+            localStorage.setItem(sessionKey, JSON.stringify(session));
+        }
+
+        function renderGame() {
+            if (!gameData || !session) return;
+
+            // Update stats
+            document.getElementById('score').textContent = session.totalScore || 0;
+            document.getElementById('progress').textContent = `${session.guesses.filter(g => g.correct).length}/${gameData.missingWords.length}`;
+            document.getElementById('hints').textContent = session.guesses.reduce((sum, g) => sum + (g.hintsUsed || 0), 0);
+
+            // Update current word index
+            updateCurrentWordIndex();
+
+            // Render compact 3-word ladder
+            const ladderContainer = document.getElementById('ladder-words');
+            ladderContainer.innerHTML = '';
+
+            // Determine the 3 words to show
+            let previousWord, currentWord, targetWord;
+
+            if (currentWordIndex === 0) {
+                // First word - previous is start word
+                previousWord = gameData.startWord;
+                currentWord = gameData.missingWords[0];
+                targetWord = gameData.endWord;
+            } else if (currentWordIndex < gameData.missingWords.length) {
+                // Middle of ladder - previous is the last correct guess
+                const prevGuess = session.guesses.find(g => g.index === currentWordIndex - 1);
+                previousWord = prevGuess?.word || gameData.missingWords[currentWordIndex - 1];
+                currentWord = gameData.missingWords[currentWordIndex];
+                targetWord = gameData.endWord;
+            } else {
+                // Game completed - show last word and end word
+                const lastGuess = session.guesses.find(g => g.index === gameData.missingWords.length - 1);
+                previousWord = lastGuess?.word || gameData.missingWords[gameData.missingWords.length - 1];
+                currentWord = gameData.endWord;
+                targetWord = gameData.endWord;
+            }
+
+            // Create compact layout container
+            const compactContainer = document.createElement('div');
+            compactContainer.className = 'ladder-compact';
+
+            // Previous word
+            const prevSection = document.createElement('div');
+            prevSection.className = 'word-position previous';
+            prevSection.innerHTML = `
+                <div class="position-label">Previous</div>
+                <div class="word-slot filled">${previousWord}</div>
+            `;
+            compactContainer.appendChild(prevSection);
+
+            // Arrow
+            const arrow1 = document.createElement('div');
+            arrow1.className = 'arrow horizontal';
+            arrow1.textContent = '→';
+            compactContainer.appendChild(arrow1);
+
+            // Current word (or completion message)
+            const currentSection = document.createElement('div');
+            currentSection.className = 'word-position current';
+
+            if (currentWordIndex >= gameData.missingWords.length) {
+                // Game completed
+                currentSection.innerHTML = `
+                    <div class="position-label">Completed!</div>
+                    <div class="word-slot completed">✓ DONE</div>
+                `;
+            } else {
+                currentSection.innerHTML = `
+                    <div class="position-label">Word ${currentWordIndex + 1} of ${gameData.missingWords.length}</div>
+                    <div class="word-slot current">???</div>
+                `;
+            }
+            compactContainer.appendChild(currentSection);
+
+            // Arrow
+            const arrow2 = document.createElement('div');
+            arrow2.className = 'arrow horizontal';
+            arrow2.textContent = '→';
+            compactContainer.appendChild(arrow2);
+
+            // Target word
+            const targetSection = document.createElement('div');
+            targetSection.className = 'word-position target';
+            targetSection.innerHTML = `
+                <div class="position-label">Final Target</div>
+                <div class="word-slot filled target">${targetWord}</div>
+            `;
+            compactContainer.appendChild(targetSection);
+
+            ladderContainer.appendChild(compactContainer);
+
+            // Check if game is completed
+            const completedWords = session.guesses.filter(g => g.correct).length;
+            if (completedWords === gameData.missingWords.length) {
+                showGameCompleted();
+            }
+        }
+
+        function updateCurrentWordIndex() {
+            // Find the next word that needs to be guessed
+            for (let i = 0; i < gameData.missingWords.length; i++) {
+                const guess = session.guesses.find(g => g.index === i);
+                if (!guess || !guess.correct) {
+                    currentWordIndex = i;
+                    return;
+                }
+            }
+            currentWordIndex = gameData.missingWords.length; // All words completed
+        }
+
+        function submitGuess() {
+            const input = document.getElementById('guess-input');
+            const word = input.value.trim().toUpperCase();
+
+            if (!word) {
+                showMessage('Please enter a word', 'error');
+                return;
+            }
+
+            if (isLoading) return;
+
+            try {
+                isLoading = true;
+                showMessage('Checking guess...', 'info');
+
+                // Check if the guess is correct
+                const correctWord = gameData.missingWords[currentWordIndex];
+                const correct = word === correctWord.toUpperCase();
+
+                // Update session with the guess
+                const existingGuess = session.guesses.find(g => g.index === currentWordIndex);
+                if (existingGuess) {
+                    existingGuess.attempts = (existingGuess.attempts || 0) + 1;
+                    if (correct) {
+                        existingGuess.correct = true;
+                        existingGuess.word = word;
+                    }
+                } else {
+                    session.guesses.push({
+                        index: currentWordIndex,
+                        word: correct ? word : '',
+                        correct: correct,
+                        attempts: 1,
+                        hintsUsed: 0
+                    });
+                }
+
+                if (correct) {
+                    showMessage(`Correct! "${word}" is right!`, 'success');
+                    input.value = '';
+                    session.totalScore = (session.totalScore || 0) + 100;
+
+                    // Check if it's a perfect guess (first try)
+                    const attempts = existingGuess ? existingGuess.attempts : 1;
+                    if (attempts === 1) {
+                        setCharacterState('happy');
+                    } else {
+                        setCharacterState('happyish');
+                    }
+                } else {
+                    showMessage(`"${word}" is not correct. Try again!`, 'error');
+                    session.totalScore = Math.max(0, (session.totalScore || 0) - 10);
+
+                    // Check if it might be a synonym
+                    const correctWord = gameData.missingWords[currentWordIndex];
+                    const isSynonym = isPotentialSynonym(word, correctWord);
+
+                    if (isSynonym) {
+                        setCharacterState('happyish');
+                        showMessage(`"${word}" is close! Try again!`, 'info');
+                    } else {
+                        setCharacterState('sad');
+                    }
+                }
+
+                // Save session to localStorage
+                const sessionKey = `pawthfinder_session_${session.userId}_${session.ladderId}`;
+                localStorage.setItem(sessionKey, JSON.stringify(session));
+
+                renderGame();
+
+            } catch (error) {
+                console.error('Guess submission error:', error);
+                showMessage('Failed to submit guess. Please try again.', 'error');
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        async function getHint() {
+            if (isLoading) return;
+
+            try {
+                isLoading = true;
+                showMessage('Getting hint...', 'info');
+
+                const word = gameData.missingWords[currentWordIndex];
+                const existingGuess = session.guesses.find(g => g.index === currentWordIndex);
+                const hintsUsed = existingGuess ? (existingGuess.hintsUsed || 0) : 0;
+
+                let hint;
+
+                // Try to get hint from Supabase first
+                try {
+                    const supabaseHint = await getHintFromSupabase(word);
+                    if (supabaseHint && Object.keys(supabaseHint).length > 0) {
+                        // Use progressive hints from Supabase
+                        if (hintsUsed === 0 && supabaseHint.hint1) {
+                            hint = { definition: supabaseHint.hint1 };
+                        } else if (hintsUsed === 1 && supabaseHint.hint2) {
+                            hint = { definition: supabaseHint.hint2 };
+                        } else if (hintsUsed >= 2 && supabaseHint.hint3) {
+                            hint = { definition: supabaseHint.hint3 };
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Failed to get hint from Supabase:', error);
+                }
+
+                // Fallback to generated hints if no Supabase hint available
+                if (!hint) {
+                    if (hintsUsed === 0) {
+                        hint = {
+                            definition: `A word that connects in the ladder (${word.length} letters, starts with "${word[0].toUpperCase()}")`
+                        };
+                    } else if (hintsUsed === 1) {
+                        hint = {
+                            definition: `Rhymes with "${getRhyme(word)}" (${word.length} letters, starts with "${word[0].toUpperCase()}", ends with "${word[word.length - 1].toUpperCase()}")`
+                        };
+                    } else {
+                        // Final hint - show pattern
+                        const midIndex = Math.floor(word.length / 2);
+                        const pattern = word.split('').map((char, i) =>
+                            i === 0 || i === word.length - 1 || i === midIndex ? char.toUpperCase() : '_'
+                        ).join('');
+                        hint = {
+                            definition: `Almost there! Pattern: ${pattern}`
+                        };
+                    }
+                }
+
+                showMessage(`Hint: ${hint.definition}`, 'info');
+
+                // Update session with hint usage
+                if (existingGuess) {
+                    existingGuess.hintsUsed = (existingGuess.hintsUsed || 0) + 1;
+                } else {
+                    session.guesses.push({
+                        index: currentWordIndex,
+                        word: '',
+                        correct: false,
+                        attempts: 0,
+                        hintsUsed: 1
+                    });
+                }
+
+                session.totalScore = Math.max(0, (session.totalScore || 0) - 5);
+
+                // Save session to localStorage
+                const sessionKey = `pawthfinder_session_${session.userId}_${session.ladderId}`;
+                localStorage.setItem(sessionKey, JSON.stringify(session));
+
+                renderGame();
+
+            } catch (error) {
+                console.error('Hint request error:', error);
+                showMessage('Failed to get hint. Please try again.', 'error');
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // Get hint from server API (which handles Supabase)
+        async function getHintFromSupabase(word) {
+            try {
+                // Try to get hint from server API first
+                const response = await fetch(`/api/hint?word=${encodeURIComponent(word)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.hint) {
+                        return data.hint;
+                    }
+                }
+            } catch (error) {
+                console.warn('Failed to get hint from server API, trying direct Supabase:', error);
+            }
+
+            // Fallback to direct Supabase access
+            const supabaseUrl = 'https://hbnwekgrxeflutsahsug.supabase.co';
+            const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhibndla2dyeGVmbHV0c2Foc3VnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NjAyMTMsImV4cCI6MjA3NzIzNjIxM30.R9Gq8Gm4D0RC3lzXQ8hgbqCK8soie2Oqqf3MvV93fvo';
+
+            const response = await fetch(`${supabaseUrl}/rest/v1/hints?word=eq.${word.toLowerCase()}&select=*`, {
+                headers: {
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${supabaseKey}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const hints = await response.json();
+            return hints && hints.length > 0 ? hints[0] : {};
+        }
+
+        // Helper function to generate rhyming words (simple implementation)
+        function getRhyme(word) {
+            const rhymes = {
+                'BAT': 'CAT', 'BAD': 'SAD', 'BED': 'RED', 'BID': 'KID', 'BIG': 'PIG',
+                'BOG': 'LOG', 'COG': 'DOG', 'COD': 'ROD', 'ROD': 'GOD', 'LOG': 'DOG'
+            };
+            return rhymes[word.toUpperCase()] || 'similar word';
+        }
+
+        function showGameCompleted() {
+            document.getElementById('game-controls').classList.add('hidden');
+            document.getElementById('completed-controls').classList.remove('hidden');
+            showMessage('🎉 Congratulations! You completed the ladder! Click "New Game" for another random challenge!', 'success');
+            setCharacterState('happy');
+
+            // Submit score to leaderboard
+            submitScore();
+        }
+
+        function submitScore() {
+            try {
+                // Save score to localStorage for now
+                const scoreData = {
+                    userId: session.userId,
+                    score: session.totalScore,
+                    completedAt: Date.now(),
+                    perfectGame: session.guesses.every(g => g.attempts <= 1),
+                    hintsUsed: session.guesses.reduce((sum, g) => sum + (g.hintsUsed || 0), 0),
+                    totalAttempts: session.guesses.reduce((sum, g) => sum + (g.attempts || 0), 0)
+                };
+
+                // Get existing scores
+                const existingScores = JSON.parse(localStorage.getItem('pawthfinder_scores') || '[]');
+                existingScores.push(scoreData);
+
+                // Keep only top 10 scores
+                existingScores.sort((a, b) => b.score - a.score);
+                const topScores = existingScores.slice(0, 10);
+
+                localStorage.setItem('pawthfinder_scores', JSON.stringify(topScores));
+                console.log('Score submitted successfully');
+            } catch (error) {
+                console.error('Failed to submit score:', error);
+            }
+        }
+
+        async function newGame() {
+            try {
+                showLoading(true);
+                showMessage('Loading new ladder...', 'info');
+
+                // Clear current session if it exists
+                if (gameData && session) {
+                    const userId = getUserId();
+                    const sessionKey = `pawthfinder_session_${userId}_${gameData.id}`;
+                    localStorage.removeItem(sessionKey);
+                }
+
+                // Reset game state
+                session = null;
+                currentWordIndex = 0;
+                document.getElementById('game-controls').classList.remove('hidden');
+                document.getElementById('completed-controls').classList.add('hidden');
+                document.getElementById('guess-input').value = '';
+                document.getElementById('message-area').innerHTML = '';
+
+                // Reset character to neutral
+                setCharacterState('neutral');
+
+                // Load a new random ladder from Supabase
+                await initGame();
+
+            } catch (error) {
+                console.error('Failed to start new game:', error);
+                showMessage('Failed to load new game. Please try again.', 'error');
+                showLoading(false);
+            }
+        }
+
+        function showLeaderboard() {
+            // This would show a leaderboard modal or navigate to leaderboard view
+            showMessage('Leaderboard feature coming soon!', 'info');
+        }
+
+        function showMessage(text, type = 'info') {
+            const messageArea = document.getElementById('message-area');
+            messageArea.innerHTML = `<div class="message ${type}">${text}</div>`;
+
+            // Auto-hide success and info messages after 3 seconds
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => {
+                    messageArea.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+            document.getElementById('game-content').classList.toggle('hidden', show);
+        }
+
+        // Handle Enter key in input
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('guess-input');
+            input.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    submitGuess();
+                }
+            });
+
+            // Initialize game
+            initGame();
+        });
+    </script>
+</body>
+
+</html>
